@@ -2,6 +2,8 @@ import { Heart, Share2, MapPin, Clock, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatTimeAgo, formatDistanceInKmOrM } from '@utils/formatters';
 import clsx from 'clsx';
+import OfferHelpButton from '@components/OfferHelpButton';
+
 
 export const RequestCard = ({ request, onClick }) => {
   const urgencyColors = {
@@ -78,6 +80,7 @@ export const RequestCard = ({ request, onClick }) => {
 
         {/* CTA */}
         <div className="px-4 pb-4 pt-2 border-t border-neutral-200">
+          <OfferHelpButton requestId={request.id} onSuccess={() => { /* refresh parent or show toast */ }} />
           <button className="w-full py-2 px-3 bg-gradient-to-r from-primary to-primary-700 text-white rounded-lg font-medium text-sm hover:shadow-subtle transition-all duration-200 flex items-center justify-center gap-2">
             <Zap className="w-4 h-4" />
             Offer Help

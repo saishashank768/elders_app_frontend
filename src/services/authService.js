@@ -1,4 +1,5 @@
-import apiClient from '@api/apiClient';
+// src/services/authService.js
+import apiClient, { setAuthToken } from '@api/apiClient'; // <- use named setAuthToken exported in apiClient
 
 export const authService = {
   sendOTP: async (phone) => {
@@ -12,13 +13,23 @@ export const authService = {
       otp,
       role,
     });
+
+    // Normalize token detection: backend may return access_token OR token OR access
+    const token =
+      response.data?.access_token ||
+      response.data?.access ||
+      response.data?.token ||
+      response.data?.auth_token;
+
+    if (token) {
+      setAuthToken(token); // sets header + localStorage (apiClient's setAuthToken)
+    }
+
     return response.data;
   },
 
   resendOTP: async (otpToken) => {
-    const response = await apiClient.post('/auth/resend-otp/', {
-      otp_token: otpToken,
-    });
+    const response = await apiClient.post('/auth/resend-otp/', { otp_token: otpToken });
     return response.data;
   },
 
@@ -33,8 +44,16 @@ export const authService = {
   },
 
   logout: async () => {
-    const response = await apiClient.post('/auth/logout/');
-    return response.data;
+    // hit backend logout if required, then clear client token
+    try {
+      const response = await apiClient.post('/auth/logout/');
+      setAuthToken(null);
+      return response.data;
+    } catch (err) {
+      // still clear token client-side
+      setAuthToken(null);
+      throw err;
+    }
   },
 };
 

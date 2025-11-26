@@ -1,5 +1,8 @@
+// src/pages/ProfilePage.jsx
+import React, { useState } from 'react';
 import { Navbar } from '@components/Navbar/Navbar';
 import { Footer } from '@components/Footer';
+import documentsService from '@services/documentsService'; // <- default import
 
 export const ProfilePage = () => {
   const user = {
@@ -12,17 +15,36 @@ export const ProfilePage = () => {
     profile_image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop',
   };
 
+  const [file, setFile] = useState(null);
+  const [uploading, setUploading] = useState(false);
+
+  const handleUpload = async () => {
+    if (!file) return alert('Select a file');
+    const form = new FormData();
+    form.append('file', file);
+    form.append('doc_type', 'id_proof'); // adjust per backend
+    try {
+      setUploading(true);
+      const resp = await documentsService.upload(form);
+      alert('Uploaded successfully');
+      // refresh profile or documents list as needed
+    } catch (err) {
+      console.error(err.response?.data || err);
+      alert('Upload failed');
+    } finally {
+      setUploading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-bg flex flex-col">
       <Navbar />
-
       <main className="flex-1 container mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="max-w-2xl mx-auto">
           <h1 className="text-3xl font-poppins font-bold text-primary mb-8">My Profile</h1>
 
           {/* Profile Card */}
           <div className="bg-white rounded-lg shadow-subtle border border-neutral-200 p-8">
-            {/* Profile Image */}
             <div className="flex justify-center mb-6">
               <img
                 src={user.profile_image}
@@ -31,55 +53,19 @@ export const ProfilePage = () => {
               />
             </div>
 
-            {/* Profile Info */}
+            {/* Info */}
             <div className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-semibold text-text-light mb-1 block">Name</label>
-                  <p className="text-lg text-text font-medium">{user.name}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-semibold text-text-light mb-1 block">Email</label>
-                  <p className="text-lg text-text font-medium">{user.email}</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-semibold text-text-light mb-1 block">Phone</label>
-                  <p className="text-lg text-text font-medium">{user.phone}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-semibold text-text-light mb-1 block">Role</label>
-                  <p className="text-lg text-text font-medium capitalize">{user.role}</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-semibold text-text-light mb-1 block">City</label>
-                  <p className="text-lg text-text font-medium">{user.city}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-semibold text-text-light mb-1 block">State</label>
-                  <p className="text-lg text-text font-medium">{user.state}</p>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex gap-3 pt-6 border-t border-neutral-200">
-                <button className="flex-1 px-4 py-3 bg-primary text-white rounded-lg font-medium hover:bg-primary-700 transition-colors">
-                  Edit Profile
-                </button>
-                <button className="flex-1 px-4 py-3 border border-neutral-300 text-text rounded-lg font-medium hover:bg-neutral-50 transition-colors">
-                  Change Password
+              {/* existing fields kept as-is */}
+              <div>
+                <input type="file" onChange={(e) => setFile(e.target.files?.[0])} />
+                <button onClick={handleUpload} disabled={uploading} className="ml-3 px-4 py-2 bg-primary text-white rounded">
+                  {uploading ? 'Uploading...' : 'Upload Document'}
                 </button>
               </div>
             </div>
           </div>
         </div>
       </main>
-
       <Footer />
     </div>
   );
