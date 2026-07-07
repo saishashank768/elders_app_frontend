@@ -11,6 +11,8 @@ export const OTPLogin = ({ onSuccess }) => {
   const { login } = useAuth();
   const [step, setStep] = useState('phone'); // phone, otp, role
   const [phone, setPhone] = useState('');
+  const [useEmail, setUseEmail] = useState(false);
+  const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [selectedRole, setSelectedRole] = useState('donor');
   const [loading, setLoading] = useState(false);
@@ -29,6 +31,27 @@ export const OTPLogin = ({ onSuccess }) => {
     e.preventDefault();
     setError('');
     setMessage('');
+    // If using email mode, request OTP to be sent to the email address
+    if (useEmail) {
+      if (!validators.isValidEmail(email)) {
+        setError('Please enter a valid email address');
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const response = await authService.sendOTP(email);
+        setOtpToken(response.otp_token);
+        setMessage('OTP sent to your email. Check your inbox.');
+        setStep('otp');
+      } catch (err) {
+        setError(err.response?.data?.detail || err.message || 'Failed to send OTP to email.');
+      } finally {
+        setLoading(false);
+      }
+
+      return;
+    }
 
     if (!validators.isValidPhone(phone)) {
       setError('Please enter a valid 10-digit phone number');
@@ -42,7 +65,8 @@ export const OTPLogin = ({ onSuccess }) => {
       setMessage('OTP sent successfully! Check your SMS.');
       setStep('otp');
     } catch (err) {
-      setError(err.message || 'Failed to send OTP. Please try again.');
+      // Offer a fallback: suggest using email login in dev
+      setError(err.response?.data?.detail || err.message || 'Failed to send OTP. Try email login.');
     } finally {
       setLoading(false);
     }
@@ -100,27 +124,45 @@ export const OTPLogin = ({ onSuccess }) => {
 
         <form onSubmit={handleSendOTP} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-text mb-2">Phone Number</label>
+            <label className="block text-sm font-medium text-text mb-2">{useEmail ? 'Email Address' : 'Phone Number'}</label>
             <div className="relative">
               <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-text-light" />
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                placeholder="10-digit mobile number"
-                className="w-full pl-10 pr-4 py-3 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
-                required
-              />
+                {!useEmail ? (
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    placeholder="10-digit mobile number"
+                    className="w-full pl-10 pr-4 py-3 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    required
+                  />
+                ) : (
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full pl-10 pr-4 py-3 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    required
+                  />
+                )}
             </div>
-            <p className="text-xs text-text-light mt-1">Enter your 10-digit mobile number</p>
+            <p className="text-xs text-text-light mt-1">
+              {useEmail ? 'Enter your email address' : 'Enter your 10-digit mobile number'}
+            </p>
           </div>
+
+            <div className="flex items-center gap-2">
+              <input id="useEmail" type="checkbox" checked={useEmail} onChange={() => setUseEmail((v) => !v)} />
+              <label htmlFor="useEmail" className="text-sm text-text-light">Use email instead</label>
+            </div>
 
           <button
             type="submit"
-            disabled={loading || phone.length !== 10}
+            disabled={loading || (!useEmail && phone.length !== 10) || (useEmail && !email)}
             className="w-full py-3 bg-gradient-to-r from-primary to-primary-700 text-white rounded-lg font-medium hover:shadow-subtle disabled:opacity-50 disabled:cursor-not-allowed transition-all"
           >
-            {loading ? 'Sending OTP...' : 'Send OTP'}
+            {loading ? (useEmail ? 'Logging in...' : 'Sending OTP...') : useEmail ? 'Login with Email (dev)' : 'Send OTP'}
           </button>
         </form>
       </div>

@@ -2,8 +2,13 @@
 import apiClient, { setAuthToken } from '@api/apiClient'; // <- use named setAuthToken exported in apiClient
 
 export const authService = {
-  sendOTP: async (phone) => {
-    const response = await apiClient.post('/auth/send-otp/', { phone });
+  sendOTP: async (identifier) => {
+    // detect email vs phone and post the appropriate key to backend
+    const payload = identifier && typeof identifier === 'string' && identifier.includes('@')
+      ? { email: identifier }
+      : { phone: identifier };
+
+    const response = await apiClient.post('/auth/send-otp/', payload);
     return response.data;
   },
 
@@ -30,6 +35,22 @@ export const authService = {
 
   resendOTP: async (otpToken) => {
     const response = await apiClient.post('/auth/resend-otp/', { otp_token: otpToken });
+    return response.data;
+  },
+
+  // Development helper: bypass OTP verification when backend supports DEBUG bypass.
+  // Pass phoneOrEmail and role. Backend will create/get user and return tokens when DEBUG + bypass_otp.
+  devBypassLogin: async (phoneOrEmail, role) => {
+    const response = await apiClient.post('/auth/verify-otp/', {
+      bypass_otp: true,
+      phone: phoneOrEmail,
+      role,
+    });
+
+    const token =
+      response.data?.access_token || response.data?.access || response.data?.token || response.data?.auth_token || response.data?.access;
+
+    if (token) setAuthToken(token);
     return response.data;
   },
 
